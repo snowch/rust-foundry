@@ -69,13 +69,15 @@ function render() {
   if(unavailable&&hasOfflineCopy&&!transferring&&!checkingCopy)status='Couldn’t verify the offline copy';
   // Keep the existing update/offline status slots for older pinned clients,
   // but expose one message under Course status in the current interface.
-  // A newer online release does not invalidate a verified current copy.
-  // A paused transfer is distinct from either work or an infrastructure failure.
-  const offlineState=active||checkingCopy||stopping?'busy':downloaded?'ready':
-    job?.error||repair||unavailable?'unavailable':requested?'paused':ready?'ready':'neutral';
+  // A previously verified copy remains available even if an update pauses.
+  // Wanted but inactive transfers are resumable; a terminal integrity/quota
+  // failure is unavailable, and an explicitly cancelled first save is neutral.
+  const offlineState=active||checkingCopy||stopping?'busy':
+    downloaded||otherCourseDownloaded||ready?'ready':
+    requested?'paused':job?.error||repair||unavailable?'unavailable':'neutral';
   $("app-status-open").dataset.offlineState=offlineState;
   const message=offlineState==='busy'?(checkingCopy?'Checking saved copy':status):
-    offlineState==='ready'?(downloaded?'Ready for offline use':'Update saved; restart to use offline'):
+    offlineState==='ready'?(downloaded?'Ready for offline use':otherCourseDownloaded?'A previous version is ready for offline use':'Update saved; restart to use offline'):
     offlineState==='unavailable'?'Offline copy unavailable; open Offline for recovery':
     offlineState==='paused'?'Offline download paused':'Not downloaded for offline use';
   if($('offline-header-status').textContent!==message)$('offline-header-status').textContent=message;
