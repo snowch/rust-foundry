@@ -28,7 +28,7 @@ const symbols = {
   },
   neutral: {
     viewBox: "0 0 24 24",
-    body: '<path d="M5 10h14v4H5z"/>',
+    body: '<circle cx="12" cy="12" r="5.25"/>',
   },
   unavailable: {
     viewBox: "0 0 24 24",

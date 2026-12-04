@@ -1,9 +1,9 @@
-import {enterRun,compilerPhase,runtimeFailure} from './compiler.js';
+import {enterRun,recordCompletedRun,compilerPhase,runtimeFailure} from './compiler.js';
 export function startRun({ toolchain, source, stdin, args, files, onEvent = () => {}, createWorker, compileLimit = 180_000, runLimit = 5_000 }) {
   const factory = createWorker || ((kind) => kind === 'compiler'
     ? new Worker(new URL('./engine.worker.js', import.meta.url), { type: 'module' })
     : new Worker(new URL('./run.worker.js', import.meta.url), { type: 'module' }));
-  const endRun=enterRun('Compiling');
+  const started=performance.now();const endRun=enterRun('Compiling');
   let active, timer, done = false, stage = 'compile', compileMs = 0;
   let resolveFinished;
   const finished = new Promise(resolve => { resolveFinished = resolve; });
@@ -11,7 +11,7 @@ export function startRun({ toolchain, source, stdin, args, files, onEvent = () =
     if (done) return;
     done = true;
     clearTimeout(timer);
-    active?.terminate();endRun();
+    active?.terminate();if(result.ok)recordCompletedRun(performance.now()-started);endRun();
     resolveFinished({ compileMs, ...result });
   };
   const deadline = (limit) => {
