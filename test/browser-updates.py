@@ -47,7 +47,14 @@ with sync_playwright() as p:
  context.set_offline(True);blocked.add('/')
  plane=context.new_page();plane.goto(base+'#course/printing');plane.wait_for_function('crossOriginIsolated&&!!window.rustFoundryState',timeout=60000);expect(plane.locator('#lesson-code-printing-worked')).to_have_value('fn main(){println!("draft B");}');assert plane.locator('meta[name=gpu-release]').get_attribute('content')==a['id'];plane.close();context.set_offline(False);blocked.discard('/')
  # A new online B document can still rely on the complete saved A copy.
- newer=context.new_page();newer.goto(base+'#course/printing');newer.wait_for_function('crossOriginIsolated&&!!window.rustFoundryState',timeout=60000);assert newer.locator('meta[name=gpu-release]').get_attribute('content')==b['id'];badge(newer,'ready','offline-older-copy-ready');newer.close();blocked.clear();page.bring_to_front();expect(page.locator('#restart-update')).to_be_visible(timeout=180000)
+ newer=context.new_page();newer.goto(base+'#course/printing');newer.wait_for_function('crossOriginIsolated&&!!window.rustFoundryState',timeout=60000);assert newer.locator('meta[name=gpu-release]').get_attribute('content')==b['id'];badge(newer,'ready','offline-older-copy-ready')
+ # Closing the newer tab can focus the old page immediately. Restore the real
+ # host response first, then exercise a genuine reconnect after that focus.
+ blocked.clear();newer.close();page.bring_to_front()
+ context.set_offline(True);page.wait_for_function('!navigator.onLine');context.set_offline(False);page.wait_for_function('navigator.onLine')
+ try:expect(page.locator('#restart-update')).to_be_visible(timeout=180000)
+ except Exception:
+  print('Resume status:',page.locator('#app-status-dialog').inner_text(),flush=True);raise
  other.evaluate("()=>{window.savedSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('blocked snapshot storage')};}");page.locator('#restart-update').click();expect(page.locator('#app-status-error')).not_to_be_empty(timeout=30000);assert page.locator('meta[name=gpu-release]').get_attribute('content')==a['id'];other.evaluate('()=>{Storage.prototype.setItem=window.savedSet;}');page.locator('#restart-update').click()
  for tab in [page,other]:
   tab.wait_for_function('id=>document.querySelector("meta[name=gpu-release]")?.content===id',arg=b['id'],timeout=60000);tab.wait_for_function('!!window.rustFoundryState');tab.evaluate('()=>rustFoundryState.ready')
