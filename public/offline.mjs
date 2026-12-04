@@ -13,7 +13,7 @@ let version = navigator.onLine ? 'Checking for updates' : 'Cannot check for upda
 const supported = 'serviceWorker' in navigator && isSecureContext && 'caches' in self;
 let unavailable = !supported;
 let remembered = false, remembering, connected = false;
-let backgroundDownload,backgroundProgress,resumeWork,resumeTimer,downloadCancelled=false,localDownloadId,downloadWork,preparingRestart;
+let backgroundDownload,backgroundProgress,resumeWork,resumeTimer,resumeRequested=false,downloadCancelled=false,localDownloadId,downloadWork,preparingRestart;
 const progressSize = n => `${(n / 1000000).toFixed(1)} MB`;
 const currentCourseDownloaded = () => Boolean(snapshot.offlineReady && (!snapshot.active || snapshot.active === running));
 function error(message = '',source='operation') {
@@ -366,15 +366,27 @@ async function watchBackground(id) {
   };
   transfer.addEventListener('progress',backgroundProgress);backgroundProgress();
 }
+function resumeWhenSettled() {
+  // One missed reconnect/focus event is enough to strand a wanted transfer
+  // if it arrives before another tab's attempt reports its final state.
+  // Keep that event, but never spin endlessly after an ordinary failure.
+  if(resumeRequested&&!resumeWork&&!downloadWork&&!downloading&&!snapshot.download?.busy&&navigator.onLine&&document.visibilityState==='visible'){
+    resumeRequested=false;queueMicrotask(resumeDownloads);
+  }
+}
 async function resumeDownloads() {
-  if(resumeWork)return resumeWork;
-  if(window!==window.top||!connected||removed||restarting||downloading||!navigator.onLine||document.visibilityState!=='visible')return;
+  if(window!==window.top||!connected||removed||restarting||!navigator.onLine||document.visibilityState!=='visible')return;
+  if(resumeWork||downloadWork||downloading){resumeRequested=true;return resumeWork||downloadWork;}
+  resumeRequested=false;
   resumeWork=(async()=>{
     await refresh();
     const job=snapshot.download;
-    if(!job?.wanted)return;
+    if(!job?.wanted){resumeRequested=false;return;}
     if(registration.backgroundFetch)await watchBackground(job.id);
     if(job.busy){
+      // This window was asked to resume while another window still owned
+      // the active request. Wait for its real STATUS_CHANGED to settle it.
+      resumeRequested=true;
       if(job.state==='planning'){
         clearTimeout(resumeTimer);
         resumeTimer=setTimeout(resumeDownloads,Math.max(300,30000-(Date.now()-job.started)+300));
@@ -382,7 +394,7 @@ async function resumeDownloads() {
       return;
     }
     if(snapshot.downloadRelease)await download(job.mode==='offline',{release:snapshot.downloadRelease,id:job.id});
-  })().catch(failure=>error(failure.message)).finally(()=>{resumeWork=null;});
+  })().catch(failure=>error(failure.message)).finally(()=>{resumeWork=null;resumeWhenSettled();});
   return resumeWork;
 }
 function download(save,resume){
@@ -390,7 +402,7 @@ function download(save,resume){
   // is pending. They must join one request rather than start competing jobs.
   if(downloadWork)return downloadWork;
   downloadCancelled=false;localDownloadId=undefined;mode=save?'offline':'update';error();
-  downloadWork=performDownload(save,resume).finally(()=>{downloadWork=null;render();if(!downloadCancelled&&completedUpdateNeedsRestart(snapshot))refresh();});
+  downloadWork=performDownload(save,resume).finally(()=>{downloadWork=null;render();if(!downloadCancelled&&completedUpdateNeedsRestart(snapshot))refresh();resumeWhenSettled();});
   render();return downloadWork;
 }
 async function performDownload(save, resume) {
@@ -481,7 +493,7 @@ $('download-update').addEventListener('click', () => {
   download(!(latest&&latest.id!==running));
 });
 $('cancel-download').addEventListener('click', async () => {
-  downloadCancelled=true;cancelling=true;clearTimeout(resumeTimer);const id=downloading?localDownloadId:snapshot.download?.id;
+  downloadCancelled=true;cancelling=true;resumeRequested=false;clearTimeout(resumeTimer);const id=downloading?localDownloadId:snapshot.download?.id;
   render();
   try{try{if(snapshot.downloadVersion!==1)await legacyStop(id);}finally{await rpc('CANCEL',{id:downloading?undefined:id});}await refresh();}
   catch(failure){error(failure.message);}
@@ -501,7 +513,7 @@ $('confirm-remove').addEventListener('click', async () => {
   catch (failure) { error(failure.message); }
 });
 navigator.serviceWorker?.addEventListener('message', ({ data }) => {
-  if (data?.type === 'STATUS_CHANGED') refresh();
+  if (data?.type === 'STATUS_CHANGED') refresh().finally(resumeWhenSettled);
   if (data?.type === 'DOWNLOAD_PROGRESS'&&snapshot.download?.id===data.id){snapshot.download={...snapshot.download,bytes:data.progress.bytes,stage:data.progress.stage,state:snapshot.download.state==='background'?'verifying':snapshot.download.state};render();}
   if (data?.type === 'OPEN_APP_STATUS'){if(!dialog.open)dialog.showModal();check(true);refresh(true);}
   if (data?.type === 'OFFLINE_REMOVED') { snapshot = {}; removed = true; render(); }
