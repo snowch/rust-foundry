@@ -1,14 +1,14 @@
 import {assetURL} from './asset-url.js';
-let lastRunMs=null,prepared,pending,loader,abortLoad,phase='Stopped',active=0,preparations=0,beforeStart=async()=>{},failure;
+let lastRunMs=null,prepared,pending,loader,abortLoad,phase='Stopped',unavailable=false,active=0,preparations=0,beforeStart=async()=>{},failure;
 const listeners=new Set();
-export function compilerStatus(){return{lastRunMs,phase,ready:!!prepared,loading:!!pending,active,preparations};}
+export function compilerStatus(){return{lastRunMs,phase,ready:!!prepared,loading:!!pending,unavailable,active,preparations};}
 export function observeCompiler(listener){listeners.add(listener);return()=>listeners.delete(listener);}
-export function runtimeFailure(error){failure?.(error);}
+export function runtimeFailure(error){prepared=undefined;unavailable=true;compilerPhase('Could not start');failure?.(error);}
 export function configureCompiler(hooks){beforeStart=hooks.beforeStart||beforeStart;failure=hooks.failure;}
 export function compilerPhase(value){phase=value;for(const fn of listeners)fn(compilerStatus());}
 export function recordCompletedRun(ms){lastRunMs=ms;}
-export function enterRun(value){active++;compilerPhase(value);let ended=false;return()=>{if(ended)return;ended=true;active--;compilerPhase(active?'Running':pending?'Starting':prepared?'Ready':'Stopped');};}
-export function releaseCompiler(){abortLoad?.();prepared=undefined;compilerPhase(active?'Running':'Stopped');}
+export function enterRun(value){unavailable=false;active++;compilerPhase(value);let ended=false;return()=>{if(ended)return;ended=true;active--;compilerPhase(active?'Running':pending?'Starting':unavailable?'Could not start':prepared?'Ready':'Stopped');};}
+export function releaseCompiler(){abortLoad?.();prepared=undefined;unavailable=false;compilerPhase(active?'Running':'Stopped');}
 export async function loadCompiler({signal,onProgress=()=>{},explicit=false}={}){
  if(signal?.aborted)throw new DOMException('Stopped. You can run again.','AbortError');
  if(prepared)return prepared;
@@ -18,12 +18,12 @@ export async function loadCompiler({signal,onProgress=()=>{},explicit=false}={})
  let job=pending;
  if(!pending){
   let resolve,reject;job=pending=new Promise((yes,no)=>{resolve=yes;reject=no;});
-  compilerPhase('Starting');preparations++;
+  unavailable=false;compilerPhase('Starting');preparations++;
   let settled=false;
   const timer=setTimeout(()=>finish(Error('Compiler preparation exceeded five minutes. Check the connection and retry.')),300000);
   function finish(error,result){
    if(settled)return;settled=true;clearTimeout(timer);loader?.terminate();loader=undefined;abortLoad=undefined;pending=undefined;
-   if(error){compilerPhase(error.name==='AbortError'?'Stopped':'Could not start');if(error.name!=='AbortError')failure?.(error);reject(error);}
+   if(error){unavailable=error.name!=='AbortError';compilerPhase(unavailable?'Could not start':'Stopped');if(error.name!=='AbortError')failure?.(error);reject(error);}
    else{prepared=result;compilerPhase('Ready');resolve(result);}
   }
   abortLoad=()=>finish(new DOMException('Stopped. You can edit and run again.','AbortError'));

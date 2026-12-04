@@ -65,6 +65,11 @@ self.onmessage = async ({ data }) => {
     const bytes = artifact.data.slice();
     send('compiled', { bytes, diagnostics, compileMs });
   } catch (error) {
-    send('failure', { message: error?.message || String(error), diagnostics });
+    // The threaded WASI shim can reject rather than returning rustc's
+    // nonzero exit status. Rustc diagnostics emitted before that rejection
+    // are learner compile errors, not a failed runtime. Only a worker error
+    // without a reported compilation error invalidates the prepared toolchain.
+    const compilerError = /^error(?:\[.+?\])?:/m.test(diagnostics);
+    send('failure', { message: error?.message || String(error), diagnostics, infrastructure: !compilerError });
   }
 };
