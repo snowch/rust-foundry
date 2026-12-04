@@ -37,3 +37,9 @@ The shared [course design guide](https://github.com/snowch/cuda-python-lab/blob/
 records this rule. Validation covers the built header at 320, 390, 820 and 1440px
 in both themes, keyboard focus, modal opening/Escape, persistence and project-local
 asset requests. Functional checks do not establish learning effectiveness.
+
+## Consistent runner settings review
+
+Before: opening Code runner centred a dimmed modal whose resource explanations and controls occupied a wide column. After: opening it shows an anchored, compact nonmodal panel with status, scoped resource measurements, a full-width keep-ready selector, the state-appropriate start/stop/free action, and saved-work guidance, using the CUDA Python Lab reference. The runtime introduction and recovery remain modal; the header's single-line label and status badge remain stable. Existing runner ownership, preferences, timeouts, recovery and saved work remain intact.
+
+Independent Chromium checks at desktop, phone and compact-phone viewports found no horizontal overflow, verified internal scroll when necessary, verified Close/Escape focus return and outside dismissal, and confirmed opening settings alone does not initialise the runtime. Added regression assertions to the existing shared/header browser journey. These are functional interface checks, not evidence of learning effectiveness.

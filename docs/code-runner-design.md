@@ -10,7 +10,7 @@ TinyDB statements run the bundled small WASI binary or a learner-installed binar
 
 The header reports Stopped, Starting, Ready, Compiling or Running. Explicit Start runner acknowledges the resource explanation. An implicit first Run opens an actual modal **before** compiler preparation, with a dimmed backdrop, Continue run and Runner settings. Escape cancels without starting the compiler; returning from settings never silently runs code. Header-started preparation must not produce a second introduction when Run is later selected. No toast or timer may hide this information.
 
-The default idle limit is 30 minutes; choices are 5, 15, 30 and 60, persisted in browser storage. Count from the last completed run/preparation, never from merely opening settings. Check elapsed time again on visibility changes because a background tab can suspend timers. No resource numbers are displayed: browsers do not expose a reliable per-runner CPU percentage or total-memory measurement. A prepared compiler retains memory; CPU rises during compilation and execution.
+The default idle limit is 30 minutes; choices are 5, 15, 30 and 60, persisted in browser storage. Count from the last completed run/preparation, never from merely opening settings. Check elapsed time again on visibility changes because a background tab can suspend timers. Browsers do not expose a reliable per-runner CPU percentage or total-memory measurement. A prepared compiler retains memory; CPU rises during compilation and execution.
 
 ## Failures and saved work
 
@@ -21,3 +21,9 @@ Stopping or cancelling preparation keeps earlier output. An edited source labels
 Before publishing, test header Start → Ready → editor Run with no second introduction; first implicit Run → cancel/settings/continue; stop during preparation and execution; warm runs; idle and explicit free/restart; ordinary compile error versus missing-runtime recovery; reload and cross-tab update with preserved work; and TinyDB execution without compiler download.
 
 Recovery remembers the initiating action before it is disabled or focus moves, including keyboard runs. A TinyDB preparation error must name **Run statements**; a worked example names **Run example**, and practice names **Run checks**. Do not tell a learner to use a control belonging to a different editor.
+
+## Anchored runner settings
+
+The Code runner action opens a compact, dismissible nonmodal panel anchored to the header and fitted within the viewport, using the [CUDA Python Lab runner pattern](https://github.com/snowch/cuda-python-lab/blob/main/docs/code-runner-design.md). Close and Escape restore keyboard focus; clicking elsewhere or navigating closes settings without starting or stopping the runtime. The first-use notice and runtime recovery remain native modals. The panel prioritises runtime status, scoped measurements, the saved keep-ready timeout, the applicable lifecycle action, and the saved-work explanation.
+
+The header reports runtime availability with a one-line terminal control and badge. The memory row reports zero when the managed compiler and runtime are released and Unavailable while live. The last compile and run measures elapsed successful compilation and execution, excluding separate toolchain preparation; binary-only runs, errors and interruptions do not replace it.
