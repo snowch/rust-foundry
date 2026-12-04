@@ -109,32 +109,31 @@ header:has(.lab-header-control) :is(nav, .top-actions, .global-nav, .header-acti
 }
 .lab-header-badge {
   position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  right: -6px;
-  bottom: -5px;
-  width: 13px;
-  height: 13px;
-  color: inherit;
+  display: grid;
+  place-items: center;
+  right: -5px;
+  bottom: -3px;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--surface);
   border-radius: 50%;
-  background: Canvas;
+  color: white;
 }
 .lab-header-badge > svg {
   display: block;
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
   fill: currentColor;
 }
-.lab-header-badge[data-badge="update"] {
-  right: -4px;
-  top: -3px;
-  bottom: auto;
-  width: 8px;
-  height: 8px;
-  background: currentColor;
-  outline: 2px solid Canvas;
+.lab-header-badge[data-badge="ready"] {background:#176b5b}
+.lab-header-badge[data-badge="busy"] {background:#175cd3}
+.lab-header-badge[data-badge="neutral"] {background:#52616b}
+.lab-header-badge[data-badge="unavailable"] {background:#b42318}
+.lab-header-badge[data-badge="paused"] {background:#946200}
+@media(prefers-reduced-motion:no-preference) {
+  .lab-header-badge[data-badge="busy"] svg {animation:lab-status-spin 1s linear infinite}
 }
+@keyframes lab-status-spin {to {transform:rotate(360deg)}}
 .header-theme-settings {
   display: flex;
   flex-wrap: wrap;
@@ -143,36 +142,15 @@ header:has(.lab-header-control) :is(nav, .top-actions, .global-nav, .header-acti
   margin-top: 16px;
 }
 @media (forced-colors: active) {
-  .lab-header-badge {
+  .lab-header-badge[data-badge] {
     background: Canvas;
     color: ButtonText;
+    border-color: ButtonText;
   }
 }
 
-/* The terminal icon stays beside the native two-line runner label and status. */
-header button.lab-header-runner {
-  display: grid !important;
-  grid-template-columns: 24px auto;
-  grid-template-rows: auto auto;
-  column-gap: 8px !important;
-  row-gap: 0 !important;
-  text-align: left;
-}
-header button.lab-header-runner > .lab-runner-icon {
-  grid-column: 1;
-  grid-row: 1 / 3;
-  align-self: center;
-}
-header button.lab-header-runner > .lab-runner-label {
-  grid-column: 2;
-  grid-row: 1;
-  font: inherit;
-  white-space: nowrap;
-}
-header button.lab-header-runner > :is(#runner-summary, #code-runner-summary, #runner-state) {
-  grid-column: 2;
-  grid-row: 2;
-  display: block;
-  text-align: left;
-  white-space: nowrap;
+/* Keep the visible label on one line and preserve the 48px action target. */
+.lab-runner-label {white-space:nowrap}
+@media(max-width:600px) {
+  header button:is(.lab-header-control,.lab-header-runner) {padding:4px !important;gap:6px !important;font-size:14px !important}
 }

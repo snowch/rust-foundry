@@ -69,7 +69,18 @@ function render() {
   if(unavailable&&hasOfflineCopy&&!transferring&&!checkingCopy)status='Couldn’t verify the offline copy';
   // Keep the existing update/offline status slots for older pinned clients,
   // but expose one message under Course status in the current interface.
-  $("app-status-open").dataset.offlineState = transferring ? "busy" : (available || relevantPending || ready) ? "update" : downloaded && !(typeof checkingCopy !== "undefined" && checkingCopy) ? "saved" : "none";
+  // A previously verified copy remains available even if an update pauses.
+  // Wanted but inactive transfers are resumable; a terminal integrity/quota
+  // failure is unavailable, and an explicitly cancelled first save is neutral.
+  const offlineState=active||checkingCopy||stopping?'busy':
+    downloaded||otherCourseDownloaded||ready?'ready':
+    requested?'paused':job?.error||repair||unavailable?'unavailable':'neutral';
+  $("app-status-open").dataset.offlineState=offlineState;
+  const message=offlineState==='busy'?(checkingCopy?'Checking saved copy':status):
+    offlineState==='ready'?(downloaded?'Ready for offline use':otherCourseDownloaded?'A previous version is ready for offline use':'Update saved; restart to use offline'):
+    offlineState==='unavailable'?'Offline copy unavailable; open Offline for recovery':
+    offlineState==='paused'?'Offline download paused':'Not downloaded for offline use';
+  if($('offline-header-status').textContent!==message)$('offline-header-status').textContent=message;
   $('version-status').textContent=status;
   $('course-ready-icon').toggleAttribute('hidden',checkingCopy||transferring||Boolean(ready)||Boolean(available)||!downloaded||version!=='Up to date');
   $('offline-status').textContent=checkingCopy?'Checking saved files':offlineTransfer?status:unavailable?'Offline downloads are unavailable':downloaded?'Downloaded and ready to use offline.':otherCourseDownloaded?'A different version is saved and ready to use offline.':ready?'Downloaded update is ready after restarting.':snapshot.saved||snapshot.partial?'Offline download incomplete':'Not downloaded for offline use';

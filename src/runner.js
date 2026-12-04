@@ -19,7 +19,7 @@ export function startRun({ toolchain, source, stdin, args, files, onEvent = () =
     timer = setTimeout(() => settle({ ok: false, stage: 'timeout', message: stage === 'compile' ? 'Compilation exceeded three minutes.' : 'Execution stopped after five seconds.' }), limit);
   };
   const listen = (worker) => {
-    worker.onerror = (error) => { error.preventDefault?.(); runtimeFailure(error);settle({ ok: false, stage, message: error.message || 'The worker stopped unexpectedly.' }); };
+    worker.onerror = (error) => { error.preventDefault?.(); if(done||active!==worker)return;runtimeFailure(error);settle({ ok: false, stage, message: error.message || 'The worker stopped unexpectedly.' }); };
     worker.onmessage = ({ data }) => {
       if (done || active !== worker) return;
       if (data.type === 'compiled') {
@@ -35,7 +35,7 @@ export function startRun({ toolchain, source, stdin, args, files, onEvent = () =
           active.postMessage({ bytes: data.bytes, stdin, args, files });
         } catch (error) { runtimeFailure(error);settle({ ok: false, stage, message: error.message }); }
       } else if (data.type === 'result') settle(data);
-      else if (data.type === 'failure') settle({ ok: false, stage, ...data });
+      else if (data.type === 'failure') {if(data.infrastructure)runtimeFailure(Error(data.message));settle({ ok: false, stage, ...data });}
       else onEvent(data);
     };
   };
@@ -60,7 +60,7 @@ export function runBinary({ bytes, stdin = '', args = [], files, onEvent = () =>
   };
   try {
     worker = createWorker ? createWorker('runtime') : new Worker(new URL('./run.worker.js', import.meta.url), { type: 'module' });
-    worker.onerror = error => { error.preventDefault?.(); runtimeFailure(error);settle({ ok: false, stage: 'run', message: error.message || 'The worker stopped.' }); };
+    worker.onerror = error => { error.preventDefault?.(); if(done)return;runtimeFailure(error);settle({ ok: false, stage: 'run', message: error.message || 'The worker stopped.' }); };
     worker.onmessage = ({ data }) => {
       if (done) return;
       if (data.type === 'result') settle(data);
