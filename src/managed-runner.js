@@ -22,8 +22,11 @@ function beforeStart({signal,explicit}){
  });
 }
 function render(state=compilerStatus()){
- summary.textContent=state.phase;dialog.querySelector('[data-state]').textContent=state.phase;
- dialog.querySelector('[data-start]').hidden=state.ready;dialog.querySelector('[data-start]').disabled=!crossOriginIsolated||state.loading||state.active>0||state.phase==='Starting';
+ const description=crossOriginIsolated?state.phase:'Unavailable: browser isolation is required';
+ if(summary.textContent!==description)summary.textContent=description;
+ button.dataset.runnerState=!crossOriginIsolated||state.unavailable?'unavailable':state.loading||state.active?'busy':state.ready?'ready':'neutral';
+ dialog.querySelector('[data-state]').textContent=description;
+ dialog.querySelector('[data-start]').hidden=state.ready&&!state.unavailable;dialog.querySelector('[data-start]').disabled=!crossOriginIsolated||state.loading||state.active>0||state.phase==='Starting';
  dialog.querySelector('[data-stop]').hidden=!state.ready&&!state.loading&&!state.active;
  clearTimeout(timer);if(state.ready&&!state.loading&&!state.active){if(previousPhase!=='Ready')lastUse=Date.now();timer=setTimeout(checkIdle,Math.max(10,minutes*60000-(Date.now()-lastUse)));}previousPhase=state.phase;
 }

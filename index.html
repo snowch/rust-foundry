@@ -14,7 +14,7 @@
 <body>
   <header class="header">
     <a class="brand" href="./" aria-label="Rust Foundry home"><span class="brand-mark" aria-hidden="true">R<span>·</span></span><span>Rust Foundry<small class="brand-subtitle">Rust 2021 · Build a database</small></span></a>
-    <nav class="header-right" aria-label="Site controls"><button id="code-runner-open" type="button" aria-haspopup="dialog">Code runner <span id="runner-summary">Stopped</span></button><!-- app-status-control --><button id="theme-toggle" class="theme-toggle" type="button"><span id="theme-label">Dark theme</span></button></nav>
+    <nav class="header-right" aria-label="Site controls"><button id="code-runner-open" type="button" aria-haspopup="dialog" aria-describedby="runner-summary" data-runner-state="neutral">Code runner</button><span id="runner-summary" class="sr-only" role="status" aria-label="Code runner status">Stopped</span><!-- app-status-control --><button id="theme-toggle" class="theme-toggle" type="button"><span id="theme-label">Dark theme</span></button></nav>
   </header>
   <nav class="mode-nav" aria-label="Workbench views"><a href="#course" data-view="course">Learn Rust</a><a href="#practice" data-view="practice">Rust editor</a><a href="#workspace" data-view="workspace">TinyDB workspace</a></nav>
   <main id="course-view" class="course-view" hidden></main>

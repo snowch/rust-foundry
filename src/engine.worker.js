@@ -65,6 +65,6 @@ self.onmessage = async ({ data }) => {
     const bytes = artifact.data.slice();
     send('compiled', { bytes, diagnostics, compileMs });
   } catch (error) {
-    send('failure', { message: error?.message || String(error), diagnostics });
+    send('failure', { message: error?.message || String(error), diagnostics, infrastructure: true });
   }
 };
